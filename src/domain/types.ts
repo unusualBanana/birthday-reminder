@@ -1,7 +1,7 @@
 // Re-export types from schemas for backward compatibility
-export type { MessageStatus } from './schemas/birthday-message.schema';
-export type { CreateUserDataType as CreateUserData } from './schemas/user.schema';
-export type { UpdateUserDataType as UpdateUserData } from './schemas/user.schema';
+export type { MessageStatus } from '@/domain/schemas/birthday-message.schema';
+export type { CreateUserDataType as CreateUserData } from '@/domain/schemas/user.schema';
+export type { UpdateUserDataType as UpdateUserData } from '@/domain/schemas/user.schema';
 
 /**
  * Domain constants

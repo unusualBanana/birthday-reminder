@@ -1,6 +1,6 @@
+import { UserSchema, type UserType } from '@/domain/schemas/user.schema';
+import { ValidationError } from '@/domain/types';
 import { ZodError } from 'zod';
-import { UserSchema, type UserType } from '../schemas/user.schema';
-import { ValidationError } from '../types';
 
 /**
  * User domain entity
@@ -46,5 +46,19 @@ export class User {
       }
       throw error;
     }
+  }
+
+  /**
+   * Check if this user has a birthday on the specified month and day
+   */
+  public hasBirthdayOn(month: number, day: number): boolean {
+    return this.birthday.getMonth() + 1 === month && this.birthday.getDate() === day;
+  }
+
+  /**
+   * Get the user's full name
+   */
+  public get fullName(): string {
+    return `${this.firstName} ${this.lastName}`;
   }
 }

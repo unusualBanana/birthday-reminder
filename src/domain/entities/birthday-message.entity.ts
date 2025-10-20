@@ -1,10 +1,10 @@
-import { ZodError } from 'zod';
 import {
   BirthdayMessageSchema,
   type BirthdayMessageType,
   type MessageStatus,
-} from '../schemas/birthday-message.schema';
-import { ValidationError } from '../types';
+} from '@/domain/schemas/birthday-message.schema';
+import { DOMAIN_CONSTANTS, ValidationError } from '@/domain/types';
+import { ZodError } from 'zod';
 
 /**
  * BirthdayMessage domain entity representing a birthday message in the system
@@ -52,5 +52,86 @@ export class BirthdayMessage {
       }
       throw error;
     }
+  }
+
+  /**
+   * Factory method to create a birthday message for a user
+   */
+  public static createForUser(
+    id: string,
+    userId: string,
+    userFirstName: string,
+    userLastName: string,
+    scheduledTime: Date
+  ): BirthdayMessage {
+    const messageText = `Hey, ${userFirstName} ${userLastName}, it's your birthday.`;
+
+    return BirthdayMessage.create({
+      id,
+      userId,
+      message: messageText,
+      scheduledAt: scheduledTime,
+      status: 'pending',
+      attemptCount: 0,
+      createdAt: new Date(),
+    });
+  }
+
+  /**
+   * Check if this message can be retried based on attempt count and status
+   */
+  public canRetry(): boolean {
+    return this.status === 'failed' && this.attemptCount < DOMAIN_CONSTANTS.MAX_RETRY_ATTEMPTS;
+  }
+
+  /**
+   * Mark message as sent and return new instance
+   */
+  public markAsSent(): BirthdayMessage {
+    return BirthdayMessage.create({
+      id: this.id,
+      userId: this.userId,
+      message: this.message,
+      scheduledAt: this.scheduledAt,
+      status: 'sent',
+      attemptCount: this.attemptCount,
+      createdAt: this.createdAt,
+      sentAt: new Date(),
+      errorMessage: undefined,
+    });
+  }
+
+  /**
+   * Mark message as failed with error message and increment attempt count
+   */
+  public markAsFailed(errorMessage: string): BirthdayMessage {
+    return BirthdayMessage.create({
+      id: this.id,
+      userId: this.userId,
+      message: this.message,
+      scheduledAt: this.scheduledAt,
+      status: 'failed',
+      attemptCount: this.attemptCount + 1,
+      createdAt: this.createdAt,
+      sentAt: this.sentAt,
+      errorMessage: errorMessage,
+    });
+  }
+
+  /**
+   * Get message status information
+   */
+  public getStatusInfo(): {
+    status: string;
+    attemptCount: number;
+    sentAt?: Date;
+    errorMessage?: string;
+  } {
+    return {
+      status: this.status,
+      attemptCount: this.attemptCount,
+      ...(this.sentAt && { sentAt: this.sentAt }),
+      ...(this.errorMessage && { errorMessage: this.errorMessage }),
+    };
   }
 }

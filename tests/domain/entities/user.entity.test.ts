@@ -1,5 +1,5 @@
-import { User } from '../../../src/domain/entities/user.entity';
-import { ValidationError } from '../../../src/domain/types';
+import { User } from '@/domain/entities/user.entity';
+import { ValidationError } from '@/domain/types';
 
 // Helper function to create valid user data
 const createValidUserData = (overrides: Record<string, unknown> = {}) => ({
@@ -30,8 +30,8 @@ describe('User Domain Entity', () => {
     });
 
     it('should create user with custom dates and active status', () => {
-      const createdAt = new Date('2023-01-01');
-      const updatedAt = new Date('2023-01-02');
+      const createdAt = new Date('2025-10-19T08:00:00Z');
+      const updatedAt = new Date('2025-10-20T09:00:00Z');
       const birthday = new Date('1985-12-25');
 
       const user = User.create(
@@ -109,6 +109,75 @@ describe('User Domain Entity', () => {
       expect(() => {
         User.create(createValidUserData({ timezone: '' }));
       }).toThrow(ValidationError);
+    });
+  });
+
+  describe('domain methods', () => {
+    describe('hasBirthdayOn', () => {
+      it('should return true when user birthday matches month and day', () => {
+        const user = User.create(
+          createValidUserData({
+            birthday: new Date('1990-03-15'), // March 15th
+          })
+        );
+
+        expect(user.hasBirthdayOn(3, 15)).toBe(true);
+      });
+
+      it('should return false when month does not match', () => {
+        const user = User.create(
+          createValidUserData({
+            birthday: new Date('1990-03-15'), // March 15th
+          })
+        );
+
+        expect(user.hasBirthdayOn(4, 15)).toBe(false);
+      });
+
+      it('should return false when day does not match', () => {
+        const user = User.create(
+          createValidUserData({
+            birthday: new Date('1990-03-15'), // March 15th
+          })
+        );
+
+        expect(user.hasBirthdayOn(3, 16)).toBe(false);
+      });
+
+      it('should handle leap year birthday correctly', () => {
+        const user = User.create(
+          createValidUserData({
+            birthday: new Date('1992-02-29'), // February 29th (leap year)
+          })
+        );
+
+        expect(user.hasBirthdayOn(2, 29)).toBe(true);
+        expect(user.hasBirthdayOn(2, 28)).toBe(false);
+      });
+    });
+
+    describe('fullName', () => {
+      it('should return concatenated first and last name', () => {
+        const user = User.create(
+          createValidUserData({
+            firstName: 'John',
+            lastName: 'Doe',
+          })
+        );
+
+        expect(user.fullName).toBe('John Doe');
+      });
+
+      it('should handle names with spaces', () => {
+        const user = User.create(
+          createValidUserData({
+            firstName: 'Mary Jane',
+            lastName: 'Watson',
+          })
+        );
+
+        expect(user.fullName).toBe('Mary Jane Watson');
+      });
     });
   });
 });

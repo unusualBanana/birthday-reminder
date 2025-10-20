@@ -1,5 +1,5 @@
+import { DOMAIN_CONSTANTS } from '@/domain/types';
 import { z } from 'zod';
-import { DOMAIN_CONSTANTS } from '../types';
 
 /**
  * Timezone validation helper
