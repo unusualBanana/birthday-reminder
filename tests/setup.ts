@@ -1,7 +1,16 @@
+import { loadEnvironmentVariables } from '@/infrastructure/config/environment';
+
 // Global test setup
 beforeAll(() => {
+  // Set environment to test mode
+  // biome-ignore lint/complexity/useLiteralKeys: NODE_ENV is a standard environment variable
+  process.env['NODE_ENV'] = 'test';
+
   // Set timezone to UTC for consistent testing
   process.env.TZ = 'UTC';
+
+  // Load test environment variables
+  loadEnvironmentVariables();
 });
 
 beforeEach(() => {
