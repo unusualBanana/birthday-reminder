@@ -9,6 +9,7 @@ pids
 *.pid
 *.seed
 *.pid.lock
+data/
 
 # Coverage directory used by tools like istanbul
 coverage/
@@ -36,6 +37,7 @@ coverage/
 .env.test.local
 .env.production.local
 .env.local
+.env.test
 .env.dev
 .env.staging
 .env.prod

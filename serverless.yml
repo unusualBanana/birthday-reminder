@@ -1,0 +1,97 @@
+service: birthday-reminder
+
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  environment:
+    # Infrastructure configuration
+    INFRASTRUCTURE_TYPE: ${self:custom.config.${self:provider.stage}.infrastructureType}
+    DATA_PATH: ${self:custom.config.${self:provider.stage}.dataPath, ''}
+    
+    # Application configuration
+    WEBHOOK_URL: ${self:custom.config.${self:provider.stage}.webhookUrl}
+    WEBHOOK_TIMEOUT: ${self:custom.config.${self:provider.stage}.webhookTimeout}
+    NODE_ENV: ${self:custom.config.${self:provider.stage}.nodeEnv}
+    LOG_LEVEL: ${self:custom.config.${self:provider.stage}.logLevel}
+
+functions:
+  # User Management APIs
+  createUser:
+    handler: src/presentation/lambda/handlers/users/create-user.handler
+    events:
+      - http:
+          path: /user
+          method: post
+          cors: true
+          
+  getUser:
+    handler: src/presentation/lambda/handlers/users/get-user.handler
+    events:
+      - http:
+          path: /user/{id}
+          method: get
+          cors: true
+          
+  updateUser:
+    handler: src/presentation/lambda/handlers/users/update-user.handler
+    events:
+      - http:
+          path: /user/{id}
+          method: put
+          cors: true
+          
+  deleteUser:
+    handler: src/presentation/lambda/handlers/users/delete-user.handler
+    events:
+      - http:
+          path: /user/{id}
+          method: delete
+          cors: true
+
+  # Background Processing
+  birthdayScheduler:
+    handler: src/presentation/lambda/handlers/scheduler/birthday-scheduler.handler
+    timeout: 300
+    events:
+      # Run every 15 minutes (for file-based, this simulates EventBridge)
+      # - schedule: rate(15 minutes)
+      - schedule: rate(1 minute)
+
+  messageProcessor:
+    handler: src/presentation/lambda/handlers/messaging/message-processor.handler
+    timeout: 60
+    # Note: SQS events would be configured here for AWS deployment
+    # For file-based development, messages are processed directly
+
+plugins:
+  - serverless-offline
+
+custom:
+  # Stage-specific configuration
+  config:
+    dev:
+      infrastructureType: file-based
+      dataPath: "./data"
+      webhookUrl: "https://helloworld.free.beeceptor.com"
+      webhookTimeout: 30000
+      nodeEnv: development
+      logLevel: debug
+      
+  # Serverless Offline configuration
+  serverless-offline:
+    host: localhost
+    port: 3000
+    stage: ${self:provider.stage}
+    printOutput: true
+    # useChildProcesses: true
+    # # Enhanced logging
+    # verbose: true
+    # logLevel: debug
+    # # Disable TypeScript support to force using compiled JS
+    # useInProcess: true
+    # reloadHandler: false
+    # allowCache: false
