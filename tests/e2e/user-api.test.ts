@@ -1,8 +1,8 @@
-import { cleanup, initialize } from '@/infrastructure/factory';
 /**
  * End-to-End API Tests for Birthday Reminder
  * Tests complete serverless workflow with file-based infrastructure
  */
+import { cleanup, reset } from '@/infrastructure/factory';
 import { handler as createUserHandler } from '@/presentation/lambda/handlers/users/create-user';
 import { handler as deleteUserHandler } from '@/presentation/lambda/handlers/users/delete-user';
 import { handler as getUserHandler } from '@/presentation/lambda/handlers/users/get-user';
@@ -11,8 +11,33 @@ import type { APIGatewayProxyEvent } from '@/presentation/lambda/types/api-gatew
 
 describe('Birthday Reminder API E2E Tests', () => {
   beforeAll(async () => {
-    // Initialize file-based infrastructure
-    await initialize('file-based');
+    // Set up test environment variables for lambda wrapper
+    process.env['NODE_ENV'] = 'test';
+    process.env['INFRASTRUCTURE_TYPE'] = 'file-based';
+
+    // Reset any existing infrastructure provider
+    reset();
+  });
+
+  beforeEach(async () => {
+    // Clean up test data files before each test
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+
+    const testDataPath = path.join(process.cwd(), 'data/test');
+    const files = ['users.json', 'messages.json', 'birthday-events.json', 'scheduled-events.json'];
+
+    for (const file of files) {
+      const filePath = path.join(testDataPath, file);
+      try {
+        await fs.writeFile(filePath, '[]');
+      } catch (error) {
+        // Ignore errors if file doesn't exist
+      }
+    }
+
+    // Reset infrastructure provider between tests
+    reset();
   });
 
   afterAll(async () => {
@@ -67,8 +92,26 @@ describe('Birthday Reminder API E2E Tests', () => {
 
       const event = createEvent('POST', '/user', userData);
       const response = await createUserHandler(event);
+
+      console.log('Create user response status:', response.statusCode);
+      console.log('Create user response body:', response.body);
+
+      // If response is not successful, parse and check the error
+      if (response.statusCode !== 201) {
+        const body = JSON.parse(response.body);
+        throw new Error(
+          `Failed to create user (${response.statusCode}): ${body.error || body.message || 'Unknown error'}`
+        );
+      }
+
       const body = JSON.parse(response.body);
-      userId = body.data.id;
+
+      // Check if response is successful before accessing data
+      if (body.success && body.data && body.data.id) {
+        userId = body.data.id;
+      } else {
+        throw new Error(`Failed to create user: ${body.error || 'Unknown error'}`);
+      }
     });
 
     it('should create a new user successfully', async () => {

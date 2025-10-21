@@ -1,97 +1,37 @@
-import type {
-  MessageQueueInterface,
-  MessageRepositoryInterface,
-  TimezoneServiceInterface,
-  UserRepositoryInterface,
-} from '@/application';
-import { BirthdayMessage } from '@/domain/entities/birthday-message.entity';
-import type { User } from '@/domain/entities/user.entity';
+// biome-ignore lint/style/useImportType: EventBirthdaySchedulerService is used for method calls, not just types
+import { EventBirthdaySchedulerService } from './event-birthday-scheduler.service';
 
 export class BirthdaySchedulerService {
-  constructor(
-    private readonly userRepository: UserRepositoryInterface,
-    private readonly messageRepository: MessageRepositoryInterface,
-    private readonly messageQueue: MessageQueueInterface,
-    private readonly timezoneService: TimezoneServiceInterface,
-    private readonly idGenerator: () => string = () => crypto.randomUUID()
-  ) {}
+  constructor(private readonly eventBirthdayScheduler: EventBirthdaySchedulerService) {}
 
   async processBirthdayReminders(): Promise<void> {
-    const activeTimezones = this.timezoneService.getActiveTimezones();
+    console.log('🎂 Starting event-driven birthday processing...');
 
-    for (const timezone of activeTimezones) {
-      if (this.timezoneService.isTime9AMInTimezone(timezone)) {
-        await this.processBirthdaysForTimezone(timezone);
-      }
-    }
-  }
+    // Delegate to event-driven scheduler
+    await this.eventBirthdayScheduler.processBirthdayEvents();
 
-  private async processBirthdaysForTimezone(timezone: string): Promise<void> {
-    const currentTime = this.timezoneService.getCurrentTimeInTimezone(timezone);
-    const month = currentTime.getMonth() + 1;
-    const day = currentTime.getDate();
-
-    const users = await this.userRepository.findByBirthdayAndTimezone(month, day, timezone);
-
-    for (const user of users) {
-      await this.scheduleBirthdayMessage(user);
-    }
-  }
-
-  private async scheduleBirthdayMessage(user: User): Promise<void> {
-    // Check if user already has a birthday message sent today
-    const existingMessages = await this.messageRepository.findByUserId(user.id);
-    const today = new Date().toISOString().split('T')[0];
-    const alreadySentToday = existingMessages.some(
-      m => m.scheduledAt.toISOString().split('T')[0] === today && m.status === 'sent'
-    );
-
-    if (alreadySentToday) {
-      return;
-    }
-
-    // Create birthday message
-    const message = this.createBirthdayMessage(user, new Date());
-
-    // Save message to repository
-    await this.messageRepository.save(message);
-
-    // Queue message for delivery
-    await this.messageQueue.sendMessage({
-      messageId: message.id,
-      userId: message.userId,
-      type: 'birthday',
-    });
-  }
-
-  private createBirthdayMessage(user: User, scheduledTime: Date): BirthdayMessage {
-    return BirthdayMessage.createForUser(
-      this.idGenerator(),
-      user.id,
-      user.firstName,
-      user.lastName,
-      scheduledTime
-    );
+    console.log('✅ Event-driven birthday processing completed');
   }
 
   async processRecovery(): Promise<void> {
-    // Find pending messages from yesterday that weren't sent
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    yesterday.setHours(23, 59, 59, 999); // End of yesterday
+    console.log('🔄 Starting recovery processing...');
 
-    const pendingMessages = await this.messageRepository.findPendingMessages(yesterday);
+    // Cleanup and reschedule failed events
+    await this.eventBirthdayScheduler.cleanupFailedEvents();
 
-    for (const message of pendingMessages) {
-      // Only retry if message can be retried
-      if (message.canRetry()) {
-        await this.messageQueue.sendMessage({
-          messageId: message.id,
-          userId: message.userId,
-          type: 'birthday',
-          isRecovery: true,
-        });
-      }
-    }
+    console.log('✅ Recovery processing completed');
+  }
+
+  async getStatistics(): Promise<{
+    scheduled: number;
+    processing: number;
+    completed: number;
+    failed: number;
+  }> {
+    return this.eventBirthdayScheduler.getEventStatistics();
+  }
+
+  async getScheduledEvents() {
+    return this.eventBirthdayScheduler.getScheduledEvents();
   }
 }

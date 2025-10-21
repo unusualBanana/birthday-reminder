@@ -2,9 +2,6 @@ import { UserSchema, type UserType } from '@/domain/schemas/user.schema';
 import { ValidationError } from '@/domain/types';
 import { ZodError } from 'zod';
 
-/**
- * User domain entity
- */
 export class User {
   public readonly id: string;
   public readonly firstName: string;
@@ -16,10 +13,8 @@ export class User {
   public readonly isActive: boolean;
 
   constructor(data: UserType) {
-    // Validate using Zod schema
     const validated = UserSchema.parse(data);
 
-    // Assign validated properties
     this.id = validated.id;
     this.firstName = validated.firstName;
     this.lastName = validated.lastName;
@@ -30,9 +25,6 @@ export class User {
     this.isActive = validated.isActive;
   }
 
-  /**
-   * Factory method to create a User with error handling
-   */
   public static create(data: UserType): User {
     try {
       return new User(data);
@@ -48,16 +40,10 @@ export class User {
     }
   }
 
-  /**
-   * Check if this user has a birthday on the specified month and day
-   */
   public hasBirthdayOn(month: number, day: number): boolean {
     return this.birthday.getMonth() + 1 === month && this.birthday.getDate() === day;
   }
 
-  /**
-   * Get the user's full name
-   */
   public get fullName(): string {
     return `${this.firstName} ${this.lastName}`;
   }

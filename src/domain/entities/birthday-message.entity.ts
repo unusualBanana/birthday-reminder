@@ -6,9 +6,6 @@ import {
 import { DOMAIN_CONSTANTS, ValidationError } from '@/domain/types';
 import { ZodError } from 'zod';
 
-/**
- * BirthdayMessage domain entity representing a birthday message in the system
- */
 export class BirthdayMessage {
   public readonly id: string;
   public readonly userId: string;
@@ -21,10 +18,8 @@ export class BirthdayMessage {
   public readonly errorMessage: string | undefined;
 
   constructor(data: BirthdayMessageType) {
-    // Validate using Zod schema
     const validated = BirthdayMessageSchema.parse(data);
 
-    // Assign validated properties
     this.id = validated.id;
     this.userId = validated.userId;
     this.message = validated.message;
@@ -36,9 +31,6 @@ export class BirthdayMessage {
     this.errorMessage = validated.errorMessage;
   }
 
-  /**
-   * Factory method to create a BirthdayMessage with error handling
-   */
   public static create(data: BirthdayMessageType): BirthdayMessage {
     try {
       return new BirthdayMessage(data);
@@ -54,9 +46,6 @@ export class BirthdayMessage {
     }
   }
 
-  /**
-   * Factory method to create a birthday message for a user
-   */
   public static createForUser(
     id: string,
     userId: string,
@@ -77,16 +66,10 @@ export class BirthdayMessage {
     });
   }
 
-  /**
-   * Check if this message can be retried based on attempt count and status
-   */
   public canRetry(): boolean {
     return this.status === 'failed' && this.attemptCount < DOMAIN_CONSTANTS.MAX_RETRY_ATTEMPTS;
   }
 
-  /**
-   * Mark message as sent and return new instance
-   */
   public markAsSent(): BirthdayMessage {
     return BirthdayMessage.create({
       id: this.id,
@@ -101,9 +84,6 @@ export class BirthdayMessage {
     });
   }
 
-  /**
-   * Mark message as failed with error message and increment attempt count
-   */
   public markAsFailed(errorMessage: string): BirthdayMessage {
     return BirthdayMessage.create({
       id: this.id,
@@ -114,24 +94,18 @@ export class BirthdayMessage {
       attemptCount: this.attemptCount + 1,
       createdAt: this.createdAt,
       sentAt: this.sentAt,
-      errorMessage: errorMessage,
+      errorMessage,
     });
   }
 
-  /**
-   * Get message status information
-   */
-  public getStatusInfo(): {
-    status: string;
-    attemptCount: number;
-    sentAt?: Date;
-    errorMessage?: string;
-  } {
-    return {
-      status: this.status,
-      attemptCount: this.attemptCount,
-      ...(this.sentAt && { sentAt: this.sentAt }),
-      ...(this.errorMessage && { errorMessage: this.errorMessage }),
-    };
+  public isScheduledFor(date: Date): boolean {
+    const messageDate = new Date(this.scheduledAt);
+    messageDate.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+    return messageDate.getTime() === date.getTime();
+  }
+
+  public isDue(currentTime: Date = new Date()): boolean {
+    return this.scheduledAt <= currentTime && this.status === 'pending';
   }
 }

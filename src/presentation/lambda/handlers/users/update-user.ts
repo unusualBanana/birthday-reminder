@@ -1,12 +1,15 @@
+import type { InfrastructureProvider } from '@/infrastructure/shared/interfaces';
+import {
+  UpdateUserRequestSchema,
+  validateRequestBody,
+} from '@/presentation/shared/request.validator';
+import { createSuccessResponse } from '../../shared/api-response.helper';
+import { getPathParameter, parseJSONBody, withLambdaHandler } from '../../shared/lambda-wrapper';
 /**
  * Update User Lambda Handler
  * PUT /user/{id}
  */
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from '../../types/api-gateway.types';
-import { createSuccessResponse } from '../../shared/api-response.helper';
-import { withLambdaHandler, parseJSONBody, getPathParameter } from '../../shared/lambda-wrapper';
-import { validateRequestBody, UpdateUserRequestSchema } from '@/presentation/shared/request.validator';
-import type { InfrastructureProvider } from '@/infrastructure/shared/interfaces';
 
 async function updateUserHandler(
   event: APIGatewayProxyEvent,
@@ -14,14 +17,14 @@ async function updateUserHandler(
 ): Promise<APIGatewayProxyResult> {
   // Get user ID from path parameters
   const userId = getPathParameter(event, 'id');
-  
+
   // Parse and validate request body
   const body = parseJSONBody(event.body);
   const updates = validateRequestBody(UpdateUserRequestSchema, body);
-  
+
   // Get user service from infrastructure provider
   const userService = provider.getUserService();
-  
+
   // Convert birthday string to Date if provided and update user
   const updateData: {
     firstName?: string;
@@ -36,7 +39,7 @@ async function updateUserHandler(
   if (updates.timezone) updateData.timezone = updates.timezone;
 
   const updatedUser = await userService.updateUser(userId, updateData);
-  
+
   return createSuccessResponse(updatedUser, 200);
 }
 

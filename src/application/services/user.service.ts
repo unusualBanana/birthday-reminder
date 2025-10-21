@@ -1,10 +1,13 @@
 import type { UserRepositoryInterface } from '@/application';
 import { User } from '@/domain/entities/user.entity';
 import type { CreateUserDataType } from '@/domain/schemas/user.schema';
+// biome-ignore lint/style/useImportType: EventBirthdaySchedulerService is used for method calls, not just types
+import { EventBirthdaySchedulerService } from './event-birthday-scheduler.service';
 
 export class UserService {
   constructor(
     private readonly userRepository: UserRepositoryInterface,
+    private readonly eventBirthdayScheduler: EventBirthdaySchedulerService,
     private readonly idGenerator: () => string = () => crypto.randomUUID()
   ) {}
 
@@ -20,7 +23,12 @@ export class UserService {
       isActive: true,
     });
 
-    return await this.userRepository.save(user);
+    const savedUser = await this.userRepository.save(user);
+
+    // Schedule birthday event for the new user
+    await this.eventBirthdayScheduler.onUserCreated(savedUser);
+
+    return savedUser;
   }
 
   async updateUser(
@@ -43,7 +51,12 @@ export class UserService {
       isActive: existingUser.isActive,
     });
 
-    return await this.userRepository.update(updatedUser);
+    const savedUser = await this.userRepository.update(updatedUser);
+
+    // Update birthday event scheduling
+    await this.eventBirthdayScheduler.onUserUpdated(savedUser);
+
+    return savedUser;
   }
 
   async getUserById(id: string): Promise<User | null> {
@@ -56,7 +69,14 @@ export class UserService {
       return false;
     }
 
-    return await this.userRepository.delete(id);
+    const deleted = await this.userRepository.delete(id);
+
+    if (deleted) {
+      // Cancel birthday event for the deleted user
+      await this.eventBirthdayScheduler.onUserDeleted(id);
+    }
+
+    return deleted;
   }
 
   async getUsersByBirthdayAndTimezone(

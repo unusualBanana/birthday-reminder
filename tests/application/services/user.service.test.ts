@@ -1,10 +1,20 @@
 import type { UserRepositoryInterface } from '@/application';
 import { UserService } from '@/application';
+import type { EventBirthdaySchedulerService } from '@/application/services/event-birthday-scheduler.service';
 import { User } from '@/domain/entities/user.entity';
 
 describe('UserService Application Logic', () => {
   let userService: UserService;
   let mockUserRepository: jest.Mocked<UserRepositoryInterface>;
+  let mockEventBirthdayScheduler: {
+    onUserCreated: jest.Mock;
+    onUserUpdated: jest.Mock;
+    onUserDeleted: jest.Mock;
+    processBirthdayEvents: jest.Mock;
+    cleanupFailedEvents: jest.Mock;
+    getEventStatistics: jest.Mock;
+    getScheduledEvents: jest.Mock;
+  };
   let mockIdGenerator: jest.MockedFunction<() => string>;
 
   beforeEach(() => {
@@ -16,8 +26,25 @@ describe('UserService Application Logic', () => {
       delete: jest.fn(),
     };
 
+    // Create a fresh mock instance for each test
+    mockEventBirthdayScheduler = {
+      onUserCreated: jest.fn().mockResolvedValue(undefined),
+      onUserUpdated: jest.fn().mockResolvedValue(undefined),
+      onUserDeleted: jest.fn().mockResolvedValue(undefined),
+      processBirthdayEvents: jest.fn().mockResolvedValue(undefined),
+      cleanupFailedEvents: jest.fn().mockResolvedValue(undefined),
+      getEventStatistics: jest
+        .fn()
+        .mockResolvedValue({ total: 0, scheduled: 0, processing: 0, completed: 0, failed: 0 }),
+      getScheduledEvents: jest.fn().mockResolvedValue([]),
+    };
+
     mockIdGenerator = jest.fn().mockReturnValue('generated-id-123');
-    userService = new UserService(mockUserRepository, mockIdGenerator);
+    userService = new UserService(
+      mockUserRepository,
+      mockEventBirthdayScheduler as unknown as EventBirthdaySchedulerService,
+      mockIdGenerator
+    );
   });
 
   describe('createUser', () => {

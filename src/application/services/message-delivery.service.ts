@@ -14,24 +14,20 @@ export class MessageDeliveryService {
     }
 
     if (message.status === 'sent') {
-      // Message already sent, nothing to do
       return;
     }
 
     try {
       await this.webhookClient.sendBirthdayMessage(message);
 
-      // Mark message as sent
       const sentMessage = message.markAsSent();
       await this.messageRepository.update(sentMessage);
     } catch (error) {
-      // Mark message as failed and increment attempt count
       const failedMessage = message.markAsFailed(
         error instanceof Error ? error.message : 'Unknown error'
       );
       await this.messageRepository.update(failedMessage);
 
-      // Re-throw error so it can be handled by queue retry mechanism
       throw error;
     }
   }
@@ -58,6 +54,11 @@ export class MessageDeliveryService {
       return null;
     }
 
-    return message.getStatusInfo();
+    return {
+      status: message.status,
+      attemptCount: message.attemptCount,
+      ...(message.sentAt && { sentAt: message.sentAt }),
+      ...(message.errorMessage && { errorMessage: message.errorMessage }),
+    };
   }
 }
